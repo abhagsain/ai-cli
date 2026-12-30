@@ -3,6 +3,7 @@ import chalk from "chalk";
 import * as inquirer from "inquirer";
 import {
   getCurrentModel,
+  getCustomEndpoint,
   getDefaultMessages,
   getOpenAIKey,
 } from "../helpers/index";
@@ -28,15 +29,18 @@ export default class AI extends Command {
   async getAnswersFromGPT3({
     question,
     API_KEY,
+    endpoint,
   }: {
     question: string;
     API_KEY: string;
+    endpoint?: ReturnType<typeof getCustomEndpoint>;
   }): Promise<any> {
     const openai = new OpenAI({
-      apiKey: API_KEY || process.env.OPENAI_API_KEY,
+      apiKey: API_KEY,
+      ...(endpoint && { baseURL: endpoint.baseURL, organization: null }),
     });
     const messages = getDefaultMessages();
-    const { name: model } = getCurrentModel(this.config.configDir);
+    const model = endpoint?.model ?? getCurrentModel(this.config.configDir).name;
     try {
       const response = await openai.chat.completions.create({
         model: model,
@@ -95,7 +99,8 @@ export default class AI extends Command {
   }
 
   async run(): Promise<void> {
-    const API_KEY = await getOpenAIKey(this.config.configDir);
+    const endpoint = getCustomEndpoint(process.env);
+    const API_KEY = endpoint?.apiKey ?? await getOpenAIKey(this.config.configDir);
     if (!API_KEY) {
       this.log(
         "You haven't set your OpenAI API key. Please login with",
@@ -110,6 +115,7 @@ export default class AI extends Command {
     const answer = await this.getAnswersFromGPT3({
       question: question.trim(),
       API_KEY,
+      endpoint,
     });
     CliUx.ux.action.stop("");
     if (answer.toLowerCase().startsWith("sorry")) {

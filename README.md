@@ -32,7 +32,18 @@ Usage
 $ ai ask "Check process running on port"
 ```
 
-You'd need to enter your own OpenAI API key
+For a local Chat Completions server, use its API root and the name of a loaded model:
+
+```sh
+OPENAI_API_BASE=http://localhost:8080/v1 AI_CLI_MODEL=local-model ai ask "Print the current directory"
+```
+
+This mode skips `ai auth` and leaves your saved model unchanged. A keyless
+server receives a placeholder. If the server requires authentication, set
+`AI_CLI_API_KEY` separately for that endpoint. Use HTTPS outside localhost.
+Unset `OPENAI_API_BASE` to return to the normal saved configuration.
+
+For the default service, enter your own OpenAI API key
 Here's how you can get one
 
 1. Go to https://openai.com/api/login
