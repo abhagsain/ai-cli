@@ -9,6 +9,34 @@ export const defaultModel = {
 
 export const models: IModel[] = [defaultModel, { name: "gpt-4" }];
 
+export function getCustomEndpoint(
+  env: NodeJS.ProcessEnv
+): { baseURL: string; model: string; apiKey: string } | undefined {
+  if (env.OPENAI_API_BASE === undefined) return undefined;
+  let url: URL;
+  try {
+    url = new URL(env.OPENAI_API_BASE);
+  } catch {
+    throw new Error("OPENAI_API_BASE must be an API root URL.");
+  }
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) {
+    throw new Error("Use HTTPS for OPENAI_API_BASE outside localhost.");
+  }
+  if (url.username || url.password || url.search || url.hash) {
+    throw new Error("Use an OPENAI_API_BASE without credentials, query or fragment.");
+  }
+  const model = env.AI_CLI_MODEL?.trim();
+  if (!model) throw new Error("Set AI_CLI_MODEL to the model served by OPENAI_API_BASE.");
+
+  const { AI_CLI_API_KEY: apiKey } = env;
+  return {
+    baseURL: url.href.replace(/\/+$/, ""),
+    model,
+    apiKey: apiKey || "unused",
+  };
+}
+
 export const getOpenAIKey = async (
   configDir: string
 ): Promise<string | null> => {
